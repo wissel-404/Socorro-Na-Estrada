@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "HAWRAF",
+    "slug": "hawraf-socorro-na-estrada",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#102A43"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#102A43"
+      }
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
