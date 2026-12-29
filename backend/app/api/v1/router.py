@@ -1,16 +1,61 @@
+"""Registo de todos os routers (H01). Não se altera depois de 30/12.
+
+Cada pessoa escreve os endpoints no seu ficheiro de endpoints/, que já está
+registado aqui. Um módulo fora de ENABLED_AREAS não é registado: dá 404.
+"""
+
+from collections.abc import Collection
+from importlib import import_module
+
 from fastapi import APIRouter
 
-from app.api.v1.domains import companies, platform, requests
+from app.core.config import settings
 
-api_router = APIRouter()
+# Módulo -> ficheiros em app/api/v1/endpoints/
+ENDPOINT_FILES: dict[str, tuple[str, ...]] = {
+    "vehicles": ("vehicles",),
+    "requests": ("assistance_requests", "request_closure"),
+    "quotes": ("quotes",),
+    "assignments": ("assignments",),
+    "qr": ("qr",),
+    "history": ("request_history",),
+    "tracking": ("tracking",),
+    "reviews": ("reviews",),
+    "request_changes": ("request_changes",),
+    "companies": ("companies", "employees"),
+    "catalog": ("catalog",),
+    "services": ("company_services",),
+    "availability": ("availability",),
+    "search": ("search",),
+    "wallet": ("wallet", "admin_commissions"),
+    "documents": ("company_documents", "admin_companies"),
+    "auth": ("auth", "users"),
+    "account_recovery": ("account_recovery",),
+    "notifications": ("notifications",),
+    "accounts_admin": ("admin_users", "admin_audit"),
+    "payments": ("payments",),
+    "complaints": ("complaints", "admin_complaints"),
+    "reports": ("reports",),
+    "sync": ("sync",),
+}
 
 
-@api_router.get("/health", tags=["System"])
-async def health() -> dict[str, str]:
-    """Report API availability."""
-    return {"status": "ok"}
+def build_api_router(enabled_areas: Collection[str]) -> APIRouter:
+    """Return the v1 router with the endpoints of the enabled modules."""
+    router = APIRouter()
+
+    @router.get("/health", tags=["System"])
+    async def health() -> dict[str, str]:
+        """Report API availability."""
+        return {"status": "ok"}
+
+    for module, files in ENDPOINT_FILES.items():
+        if module in enabled_areas:
+            for file in files:
+                router.include_router(
+                    import_module(f"app.api.v1.endpoints.{file}").router
+                )
+    return router
 
 
-api_router.include_router(requests.router)
-api_router.include_router(companies.router)
-api_router.include_router(platform.router)
+api_router = build_api_router(settings.enabled_areas)

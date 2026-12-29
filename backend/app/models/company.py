@@ -1,0 +1,1 @@
+"""Responsável: Ângela (A01)."""

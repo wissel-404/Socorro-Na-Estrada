@@ -19,6 +19,16 @@ class UserStatus(str, enum.Enum):
     SUSPENDED = "suspended"
 
 
+def _text_enum(enum_class: type[enum.Enum]) -> Enum:
+    """Store the value as text: new values need no change of a database type."""
+    return Enum(
+        enum_class,
+        native_enum=False,
+        length=20,
+        values_callable=lambda members: [member.value for member in members],
+    )
+
+
 class User(Base):
     """Minimal account shared by all domains. H02 and H03 extend it."""
 
@@ -29,9 +39,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     phone: Mapped[str] = mapped_column(String(32), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[UserRole] = mapped_column(Enum(UserRole, name="user_role"))
+    role: Mapped[UserRole] = mapped_column(_text_enum(UserRole))
     status: Mapped[UserStatus] = mapped_column(
-        Enum(UserStatus, name="user_status"), default=UserStatus.ACTIVE
+        _text_enum(UserStatus), default=UserStatus.ACTIVE
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

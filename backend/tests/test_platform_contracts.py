@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from app.contracts.platform import get_current_user, publish, subscribe
+from app.core.errors import register_error_handling
 from app.db.session import get_db
 from app.models.user import User, UserRole
 
@@ -21,6 +22,7 @@ def test_get_current_user_by_header(db) -> None:
     db.commit()
 
     probe = FastAPI()
+    register_error_handling(probe)
     probe.dependency_overrides[get_db] = lambda: db
 
     @probe.get("/me")

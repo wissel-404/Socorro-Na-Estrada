@@ -1,11 +1,28 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.errors import register_error_handling
+from app.core.logging import configure_logging
+from app.core.scheduler import running_jobs
 
-app = FastAPI(title=settings.app_name, version="0.1.0")
+configure_logging()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
+    async with running_jobs():
+        yield
+
+app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+
+register_error_handling(app)
+
+# Added last, so it is the outermost: errors also get the CORS headers.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

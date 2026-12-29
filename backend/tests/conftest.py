@@ -6,6 +6,9 @@ Base.metadata.create_all, so nobody waits for Alembic migrations.
 """
 
 import os
+
+os.environ["SCHEDULER_ENABLED"] = "false"  # before app is imported
+
 from collections.abc import Generator
 
 import pytest
@@ -32,10 +35,13 @@ TestingSession = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
 @pytest.fixture(autouse=True)
 def _clean_database() -> Generator[None, None, None]:
+    handlers = {name: list(items) for name, items in events._handlers.items()}
     Base.metadata.create_all(engine)
     yield
     Base.metadata.drop_all(engine)
-    events.clear_handlers()
+    # Undo only what the test subscribed; keep the application's handlers.
+    events._handlers.clear()
+    events._handlers.update(handlers)
 
 
 @pytest.fixture

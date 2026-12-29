@@ -5,22 +5,34 @@ PROVISIONAL versions, see docs/architecture.md:
   The real one arrives with H03.
 - require_role: lets everyone through. The real one arrives with H03.
 - audit: writes to the log only. The real one arrives with H05.
+- save_file, publish, subscribe: already real.
+A disabled profile (ENABLED_AREAS) is already refused by require_role.
 The signatures stay the same when the real versions replace these.
 """
 
 import logging
 from collections.abc import Callable
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.core.errors import AppError
 from app.core.events import publish, subscribe
+from app.core.storage import save_file
 from app.db.session import get_db
 from app.models.user import User, UserRole
 
 logger = logging.getLogger("hawraf.audit")
 
-__all__ = ["audit", "get_current_user", "publish", "require_role", "subscribe"]
+__all__ = [
+    "audit",
+    "get_current_user",
+    "publish",
+    "require_role",
+    "save_file",
+    "subscribe",
+]
 
 
 def get_current_user(
@@ -30,7 +42,7 @@ def get_current_user(
     """Return the authenticated user (provisional: chosen by header)."""
     user = db.get(User, x_user_id) if x_user_id is not None else None
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sessão inválida.")
+        raise AppError(401)
     return user
 
 
@@ -38,7 +50,9 @@ def require_role(*roles: UserRole) -> Callable[..., User]:
     """Dependency factory that blocks users without one of `roles`."""
 
     def dependency(user: User = Depends(get_current_user)) -> User:
-        return user  # provisional: the real check arrives with H03
+        if user.role.value not in settings.enabled_areas:
+            raise AppError(403, "Este perfil não está activo.")
+        return user  # provisional: `roles` is checked from H03 on
 
     return dependency
 

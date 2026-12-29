@@ -1,0 +1,1 @@
+"""Responsável: Raquel (R06)."""
