@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
+import app.models  # noqa: F401  (regista todos os modelos)
 from app.db.base import Base
 
 config = context.config
