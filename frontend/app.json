@@ -7,11 +7,11 @@
     "userInterfaceStyle": "light",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#102A43"
+      "backgroundColor": "#FFFFFF"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#102A43"
+        "backgroundColor": "#FFFFFF"
       }
     },
     "ios": {
@@ -19,6 +19,12 @@
     },
     "web": {
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      "expo-status-bar",
+      ["expo-location", { "locationWhenInUsePermission": "Permitir que o HAWRAF use a tua localização para encontrar assistência rodoviária próxima." }],
+      ["expo-camera", { "cameraPermission": "Permitir que o HAWRAF use a câmara para validar o atendimento através de QR Code." }],
+      ["expo-image-picker", { "photosPermission": "Permitir que o HAWRAF aceda às fotografias para anexar comprovativos e documentos." }]
+    ]
   }
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { theme } from '../constants/theme';
 
 type PrimaryButtonProps = {
   label: string;
@@ -26,10 +27,13 @@ export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButto
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#F97316',
-    borderRadius: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    minHeight: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.accent,
+    borderRadius: theme.radius.medium,
+    paddingHorizontal: 22,
+    paddingVertical: 15,
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
