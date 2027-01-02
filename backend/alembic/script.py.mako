@@ -1,7 +1,7 @@
 """${message}
 
-Revision ID: ${up_revision | comma}
-Revises: ${down_revision | comma,truncate}
+Revision ID: ${up_revision}
+Revises: ${down_revision | comma,n}
 Create Date: ${create_date}
 """
 from typing import Sequence, Union
