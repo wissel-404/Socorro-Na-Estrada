@@ -1,6 +1,6 @@
 # CLAUDE.md — HAWRAF, Socorro na Estrada
 
-> Lê este ficheiro antes de qualquer tarefa. Actualizado a 29/12/2026 para o plano novo.
+> Lê este ficheiro antes de qualquer tarefa. Actualizado a 02/01/2027 com as tecnologias da secção 4.
 > Substitui o plano T01 a T34. Se encontrares códigos T ou regras antigas noutro ficheiro, valem os documentos abaixo.
 
 ## 1. Onde está cada coisa
@@ -33,7 +33,18 @@ HAWRAF é uma plataforma de assistência rodoviária em Luanda, com zona piloto 
 
 ## 4. Stack
 
-Python 3.12, FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL no Neon (driver Psycopg), pytest e Uvicorn. Front-end em React Native, Expo e TypeScript.
+| Área | Tecnologias |
+|---|---|
+| API | Python 3.12, FastAPI (REST e WebSockets), Pydantic, Uvicorn |
+| Base de dados | PostgreSQL no Neon com PostGIS, SQLAlchemy 2, Alembic, Psycopg |
+| Machine Learning (A11) | Pandas, scikit-learn |
+| Optimização (A10) | Google OR-Tools |
+| Pagamentos e validação | AppyPay ou IZI Pay em Sandbox (H06); QR Code com token assinado (R07) |
+| Serviços externos | Expo Push API (H04), Google Maps Platform (A06) |
+| Testes e CI | pytest, GitHub Actions |
+| Front-end | React Native, Expo, TypeScript |
+
+Nenhum serviço externo pode parar o pedido: cada um tem um recurso, descrito em `architecture.md`.
 
 ```powershell
 cd backend
@@ -138,6 +149,21 @@ De 30/12/2026 a **09/01/2027**, até 6 horas por pessoa e por dia. Feriado a 01/
 
 Se faltar tempo, cortar primeiro nas Complementares, por esta ordem: H11, R12, H10, A10, R10, H07, R11, H08, A11. O corte não as retira da ERS: tem de ser combinado com quem avalia.
 
+### Impacto das tecnologias novas (por confirmar)
+
+As horas e datas acima **ainda não mudaram**. Estimativa do trabalho a mais:
+
+| Tarefa | O que acresce | Horas a mais |
+|---|---|---|
+| H01 (ajuste) | Bibliotecas, extensão PostGIS e CI com PostGIS | 1 |
+| H04 | WebSockets e Expo Push | 3 |
+| H06 | Fornecedor de pagamento em Sandbox | 4 |
+| R10 | Publicar a posição para o WebSocket | 1 |
+| A06 | PostGIS e Google Maps | 2 |
+| A10, A11 | OR-Tools em vez de SciPy; Pandas | 0 |
+
+Total: Henrique 8 h, Ângela 2 h, Raquel 1 h. De 02/01 a 08/01 os três já têm 6 horas por dia, por isso estas horas só cabem com cortes nas Complementares ou com mais horas por dia. A decisão é da equipa.
+
 ## 9. Por confirmar
 
 Usa o que está assumido, mas avisa quando a tarefa depender disto.
@@ -145,7 +171,8 @@ Usa o que está assumido, mas avisa quando a tarefa depender disto.
 | Tema | O que se assume por agora |
 |---|---|
 | Entrada de 10% a 30% | Retirada: não está na ERS, que prevê pagamento após a conclusão (RN10) e cancelamento grátis antes da chegada (RN16) |
-| Meios de pagamento | Registo com método e referência, confirmado manualmente pelo administrador ou pela empresa. Sem ligação a um banco ou serviço de pagamentos |
+| Fornecedor de pagamento | Falta escolher entre AppyPay e IZI Pay e obter as credenciais de Sandbox. Até lá, registo com método e referência, confirmado manualmente |
+| Google Maps | Falta a chave, a conta de facturação e confirmar a cobertura em Luanda. Até lá, PostGIS e velocidade média |
 | Envio de códigos | E-mail; em testes o código aparece só no log do servidor |
 | Dados para a previsão de chegada | Dados simulados, declarados como tal. O MAE obtido não prova a precisão em viagens reais |
 | Zona coberta | Limite geográfico em configuração, activo para Luanda |

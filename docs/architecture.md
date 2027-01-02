@@ -71,9 +71,31 @@ As migrações são geradas por uma só pessoa (Henrique), uma vez por dia, para
 | Dinheiro | Numeric(12,2) e Decimal, em Kz. Movimentos nunca se apagam | RNF20 e auditoria da carteira |
 | Repetições | Chave de idempotência em pedidos, pagamentos e sincronização | RNF11: a rede móvel falha e a aplicação repete envios |
 | Prazos (120 s, vencimentos) | Tarefa periódica no processo da API, com o prazo gravado na base de dados | Um reinício do servidor não perde prazos |
-| Localização | Haversine com pré-filtro por área; PostGIS só se for preciso | Chega para a zona piloto e cumpre os 3 segundos |
-| Tempo real | A aplicação consulta o estado a cada 3 a 5 segundos | Cumpre a RNF07 sem o trabalho de WebSockets |
-| Previsão de chegada | Cálculo base primeiro; modelo de Machine Learning por cima, com recurso ao cálculo | O fluxo nunca depende do modelo |
+| Localização | PostGIS para filtrar e ordenar por distância. Latitude e longitude ficam em colunas normais; só a consulta da pesquisa usa PostGIS. Haversine nos testes em SQLite | Distância calculada na base, sem obrigar ninguém a instalar PostgreSQL |
+| Tempo real | WebSockets, num canal por utilizador. Consultar o estado a cada 3 a 5 segundos fica como recurso | O cliente vê logo as mudanças; se a ligação cair, a RNF07 continua cumprida |
+| Previsão de chegada | Cálculo base primeiro; Google Maps (Routes API) e modelo de Machine Learning (Pandas e scikit-learn) por cima, com recurso ao cálculo | O fluxo nunca depende do modelo nem do Google |
+| Optimização | Google OR-Tools, em vez do SciPy | Resolve a atribuição de vários pedidos com restrições (RF74) |
+| Pagamentos | Um só fornecedor, AppyPay ou IZI Pay, em Sandbox, atrás de uma interface. Registo manual como recurso | O pagamento funciona mesmo sem as credenciais do fornecedor |
+| Push | Expo Push API, depois de guardar a notificação | Uma falha no envio não perde a notificação |
+
+## Serviços externos
+
+Regra comum: nenhum serviço externo pode parar o pedido. Cada um fica atrás de uma interface, com limite de tempo e recurso, e as chaves ficam só no `.env` do servidor. Sem chave configurada, usa-se o recurso.
+
+| Serviço | Para quê | Tarefa | O que é preciso ter | Recurso se falhar |
+|---|---|---|---|---|
+| AppyPay ou IZI Pay (Sandbox) | Cobrar e confirmar o pagamento | H06 | Conta de comerciante, credenciais de Sandbox e documentação da API | Registo com método e referência, confirmado manualmente |
+| Expo Push API | Avisar com a aplicação fechada | H04 | Token do telemóvel, enviado pela aplicação | Notificação na lista e no WebSocket |
+| Google Maps Platform (Routes API) | Distância e tempo por estrada | A06 | Chave de API e facturação activa no Google Cloud | PostGIS ou Haversine e velocidade média |
+
+O Google recebe só coordenadas, nunca nomes nem contactos (RNF15). Chama-se apenas para as empresas já filtradas pelo PostGIS, para limitar o custo.
+
+## Tempo real (WebSockets)
+
+- Endpoint `WS /api/v1/ws`, um canal por utilizador autenticado. O token vai na primeira mensagem, nunca no endereço, para não ficar nos logs.
+- Envia mudanças de estado, notificações e a posição do funcionário. Cada utilizador recebe só o que pode ver por HTTP.
+- A mensagem só sai depois de a transacção ser gravada.
+- As ligações ficam em memória, por isso a API corre com um só processo. O agendador já o exige.
 
 ## Domínios e tabelas
 
@@ -81,7 +103,7 @@ As migrações são geradas por uma só pessoa (Henrique), uma vez por dia, para
 |---|---|---|---|
 | Pedidos | vehicles, assistance_requests, request_problems, request_events, assignments, diagnoses, quotes, quote_items, qr_tokens, location_pings, reviews | Um pedido tem no máximo uma atribuição aceite e segue sempre estados válidos | Raquel |
 | Empresas | companies, company_documents, employees, categories, problems, company_services, availability, wallets, wallet_movements, commissions | Só empresa elegível aparece; o saldo é a soma dos movimentos | Ângela |
-| Plataforma | users, sessions, verification_codes, notifications, audit_logs, payments, complaints, reports, sync_operations | Cada utilizador vê só o que lhe cabe; nada é cobrado duas vezes | Henrique |
+| Plataforma | users, sessions, verification_codes, notifications, push_tokens, audit_logs, payments, complaints, reports, sync_operations | Cada utilizador vê só o que lhe cabe; nada é cobrado duas vezes | Henrique |
 
 Um domínio não lê as tabelas de outro. A única excepção são os relatórios, só em leitura.
 
@@ -138,6 +160,7 @@ Os eventos são internos e síncronos, na mesma transacção.
 | `StateChanged` | Qualquer mudança de estado | Raquel | Henrique | R04 | Notificar cliente e empresa |
 | `QuoteSubmitted`, `QuoteDecided` | Orçamento enviado ou decidido | Raquel | Henrique | R05 | Notificar a outra parte |
 | `RequestCompleted` | Conclusão confirmada, com valor final | Raquel | Ângela, Henrique | R08 | Cobrar comissão; abrir pagamento |
+| `LocationUpdated` | Nova posição em atendimento activo | Raquel | Henrique | R10 | Enviar ao cliente por WebSocket, sem guardar notificação |
 | `PaymentConfirmed` | Pagamento com prova válida | Henrique | Raquel | H06 | Passar o pedido a pago |
 | `CompanyStatusChanged` | Empresa aprovada, rejeitada ou suspensa | Ângela | Henrique | A09 | Notificar e auditar |
 | `DocumentExpiring` | Documento a 30, 15, 7 ou 1 dia do fim | Ângela | Henrique | A09 | Notificar a empresa |
