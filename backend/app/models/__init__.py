@@ -31,6 +31,7 @@ from app.models import (  # noqa: F401
 from app.models import (  # noqa: F401
     session,
     notification,
+    push_token,
     audit_log,
     payment,
     verification_code,

@@ -31,7 +31,7 @@ ENDPOINT_FILES: dict[str, tuple[str, ...]] = {
     "documents": ("company_documents", "admin_companies"),
     "auth": ("auth", "users"),
     "account_recovery": ("account_recovery",),
-    "notifications": ("notifications",),
+    "notifications": ("notifications", "realtime"),
     "accounts_admin": ("admin_users", "admin_audit"),
     "payments": ("payments",),
     "complaints": ("complaints", "admin_complaints"),

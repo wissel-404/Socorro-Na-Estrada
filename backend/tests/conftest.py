@@ -10,6 +10,7 @@ import os
 os.environ["SCHEDULER_ENABLED"] = "false"  # antes de importar a app
 
 from collections.abc import Callable, Generator
+from functools import partial
 
 import pytest
 from argon2 import PasswordHasher
@@ -25,7 +26,7 @@ from app.db.session import get_db
 from app.main import app
 from app.models.user import User, UserRole
 from app.schemas.auth import LoginRequest
-from app.services import auth_service
+from app.services import auth_service, push_service
 
 # O Argon2 é lento de propósito. Como os testes criam muitas contas, usam o custo
 # mínimo; a aplicação mantém o valor de origem da biblioteca.
@@ -50,6 +51,20 @@ def _clean_database() -> Generator[None, None, None]:
     # Desfaz só o que o teste registou; os handlers da aplicação ficam.
     events._handlers.clear()
     events._handlers.update(handlers)
+
+
+@pytest.fixture(autouse=True)
+def push_jobs(monkeypatch: pytest.MonkeyPatch) -> list[Callable[[], None]]:
+    """Guarda os envios de push em vez de os fazer: os testes nunca falam com a Expo."""
+    jobs: list[Callable[[], None]] = []
+
+    class Recorder:
+        def submit(self, function: Callable, *args: object) -> None:
+            jobs.append(partial(function, *args))
+
+    monkeypatch.setattr(push_service, "_executor", Recorder())
+    monkeypatch.setattr(push_service, "SessionLocal", TestingSession)
+    return jobs
 
 
 @pytest.fixture

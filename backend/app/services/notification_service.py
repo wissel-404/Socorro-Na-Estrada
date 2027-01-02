@@ -8,15 +8,20 @@ Os campos de cada evento estão em docs/architecture.md.
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.events import subscribe
+from app.core.events import after_commit, subscribe
+from app.core.realtime import hub
 from app.models.notification import Notification
 from app.repositories import notification_repository
 from app.schemas.notification import NotificationList, NotificationResponse
+from app.services import push_service
+from app.services.push_service import Push
 
 Payload = dict[str, Any]
 Text = tuple[str, str]  # título, texto
@@ -119,13 +124,11 @@ def _notify(event: str, payload: Payload) -> None:
         recipients = set(payload["recipients"])
         text = _TEXTS[event](payload)
     except KeyError as missing:
-        raise ValueError(
-            f"Evento {event}: falta o campo {missing}. Ver docs/architecture.md."
-        ) from None
+        raise _missing_field(event, missing) from None
     if text is None:
         return
     title, body = text
-    db.add_all(
+    notifications = [
         Notification(
             user_id=user_id,
             event=event,
@@ -134,15 +137,65 @@ def _notify(event: str, payload: Payload) -> None:
             request_id=payload.get("request_id"),
         )
         for user_id in sorted(recipients)
+    ]
+    if not notifications:
+        return
+    db.add_all(notifications)
+    db.flush()  # para já terem id e data
+    messages = [
+        (item.user_id, NotificationResponse.model_validate(item).model_dump(mode="json"))
+        for item in notifications
+    ]
+    after_commit(db, lambda: _send(messages))
+
+
+def _send(messages: list[tuple[int, dict[str, Any]]]) -> None:
+    for user_id, item in messages:
+        hub.send(user_id, {"type": "notification", "data": item})
+    push_service.send_later(
+        [
+            Push(
+                user_id,
+                item["title"],
+                item["body"],
+                {key: item[key] for key in ("id", "event", "request_id")},
+            )
+            for user_id, item in messages
+        ]
     )
 
 
-def _handler(event: str) -> Callable[[Payload], None]:
-    return lambda payload: _notify(event, payload)
+# Mensagens só para o WebSocket, sem notificação guardada: tipo e campos enviados.
+_LIVE: dict[str, tuple[str, tuple[str, ...]]] = {
+    "StateChanged": ("state_changed", ("request_id", "state")),
+    "LocationUpdated": ("location_updated", ("request_id", "latitude", "longitude")),
+}
+
+
+def _send_live(event: str, payload: Payload) -> None:
+    message_type, fields = _LIVE[event]
+    try:
+        db: Session = payload["db"]
+        recipients = set(payload["recipients"])
+        message = {"type": message_type, "data": jsonable_encoder({name: payload[name] for name in fields})}
+    except KeyError as missing:
+        raise _missing_field(event, missing) from None
+
+    def send() -> None:
+        for user_id in recipients:
+            hub.send(user_id, message)
+
+    after_commit(db, send)
+
+
+def _missing_field(event: str, field: KeyError) -> ValueError:
+    return ValueError(f"Evento {event}: falta o campo {field}. Ver docs/architecture.md.")
 
 
 for _event in _TEXTS:
-    subscribe(_event, _handler(_event))
+    subscribe(_event, partial(_notify, _event))
+for _event in _LIVE:
+    subscribe(_event, partial(_send_live, _event))
 
 
 def list_notifications(

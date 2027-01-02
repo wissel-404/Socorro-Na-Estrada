@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import AppError
+from app.core.events import after_commit
+from app.core.realtime import hub
 from app.models.session import UserSession
 from app.models.user import User, UserStatus
 from app.repositories import user_repository
@@ -122,8 +124,7 @@ def refresh(db: Session, refresh_token: str) -> TokenResponse:
         and _now() - _utc(session.rotated_at) <= _RETRY_WINDOW
     )
     if not (is_current or is_retry):
-        session.revoked_at = _now()
-        db.commit()
+        _end_session(db, session)
         raise AppError(401)
     _require_active(db.get_one(User, session.user_id))
 
@@ -156,8 +157,14 @@ def authenticate(db: Session, access_token: str) -> tuple[User, UserSession]:
 
 def logout(db: Session, access_token: str) -> None:
     _, session = authenticate(db, access_token)
+    _end_session(db, session)
+
+
+def _end_session(db: Session, session: UserSession) -> None:
+    user_id, session_id = session.user_id, session.id
     session.revoked_at = _now()
     db.commit()
+    hub.close_session(user_id, session_id)
 
 
 def revoke_user_sessions(
@@ -165,6 +172,11 @@ def revoke_user_sessions(
 ) -> None:
     """Termina as sessões do utilizador por segurança. O commit é de quem chama."""
     user_repository.revoke_sessions(db, user_id, _now(), keep)
+    after_commit(db, lambda: hub.close_user(user_id, keep))
+
+
+def seconds_left(session: UserSession) -> float:
+    return (_utc(session.expires_at) - _now()).total_seconds()
 
 
 def _is_open(session: UserSession) -> bool:

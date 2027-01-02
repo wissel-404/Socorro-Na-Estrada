@@ -97,6 +97,28 @@ O Google recebe só coordenadas, nunca nomes nem contactos (RNF15). Chama-se ape
 - A mensagem só sai depois de a transacção ser gravada.
 - As ligações ficam em memória, por isso a API corre com um só processo. O agendador já o exige.
 
+Ao ligar, a aplicação tem 10 segundos para enviar `{"type": "auth", "token": "<access_token>"}`. O servidor responde `{"type": "ready"}` e, a partir daí, só ele envia:
+
+| `type` | `data` |
+|---|---|
+| `notification` | O mesmo objecto de `GET /notifications` |
+| `state_changed` | `request_id`, `state` |
+| `location_updated` | `request_id`, `latitude`, `longitude` |
+
+| Código de fecho | Significado | O que a aplicação faz |
+|---|---|---|
+| 4401 | Token inválido ou sessão terminada | Renova o token e volta a ligar; se falhar, pede o início de sessão |
+| 4403 | Conta suspensa ou perfil desligado | Não volta a ligar |
+| 1013 | A aplicação não está a ler as mensagens | Volta a ligar |
+
+O que acontecer com a ligação em baixo não é reenviado: depois de cada `ready`, a aplicação consulta `GET /notifications` e o pedido.
+
+## Avisos no telemóvel (Expo Push)
+
+- Depois de iniciar sessão, a aplicação envia `{"token": "ExponentPushToken[...]"}` para `POST /notifications/push-token`. `DELETE` no mesmo endereço, sem corpo, deixa de receber.
+- O token pertence à sessão: ao sair, ao revogar ou ao suspender a conta, o telemóvel deixa de receber.
+- O campo `data` do aviso leva `id`, `event` e `request_id`, para a aplicação abrir o ecrã certo.
+
 ## Domínios e tabelas
 
 | Domínio | Tabelas | O que garante | Dono |
@@ -180,6 +202,7 @@ Cada evento leva um dicionário: `publish("StateChanged", {"db": db, "recipients
 | `QuoteDecided` | `request_id`, `accepted` (verdadeiro ou falso) |
 | `CompanyStatusChanged` | `status` (`approved`, `rejected` ou `suspended`), `reason` (opcional) |
 | `DocumentExpiring` | `document` (nome), `days_left` |
+| `LocationUpdated` | `request_id`, `latitude`, `longitude` (não gera notificação) |
 
 Se faltar um campo, a operação falha com uma mensagem que diz qual. Os estados `confirmed` e `awaiting_approval` não notificam por `StateChanged`, porque já têm evento próprio.
 

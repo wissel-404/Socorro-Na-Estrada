@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = True
     upload_dir: str = "uploads"
     max_upload_mb: int = 5
+    expo_access_token: str = ""  # só se a segurança extra estiver ligada na Expo
 
     model_config = SettingsConfigDict(
         env_file=".env",
