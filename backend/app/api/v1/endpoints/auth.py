@@ -3,10 +3,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.errors import AppError
+from app.core.permissions import get_access_token
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
@@ -21,9 +20,7 @@ from app.services import auth_service
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
 Database = Annotated[Session, Depends(get_db)]
-Bearer = Annotated[
-    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
-]
+AccessToken = Annotated[str, Depends(get_access_token)]
 
 
 @router.post(
@@ -47,8 +44,6 @@ def refresh(data: RefreshRequest, db: Database) -> TokenResponse:
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(credentials: Bearer, db: Database) -> None:
+def logout(access_token: AccessToken, db: Database) -> None:
     """Terminar a sessão deste dispositivo."""
-    if credentials is None:
-        raise AppError(401)
-    auth_service.logout(db, credentials.credentials)
+    auth_service.logout(db, access_token)

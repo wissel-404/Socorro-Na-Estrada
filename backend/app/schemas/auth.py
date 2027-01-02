@@ -33,12 +33,13 @@ def normalize_phone(value: str) -> str:
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 Phone = Annotated[str, AfterValidator(normalize_phone)]
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
+]
 
 
 class RegisterRequest(BaseModel):
-    name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
-    ]
+    name: Name
     email: Email
     phone: Phone
     password: str = Field(min_length=8, max_length=128)
