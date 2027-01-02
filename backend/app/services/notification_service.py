@@ -1,0 +1,167 @@
+"""Notificações. Responsável: Henrique (H04).
+
+Each event of the other domains becomes one stored notification per recipient,
+in the publisher's transaction: if the operation fails, nobody is notified.
+The publisher chooses who is notified, in "recipients" (ids of users). The
+fields of each event are in docs/architecture.md.
+"""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError
+from app.core.events import subscribe
+from app.models.notification import Notification
+from app.repositories import notification_repository
+from app.schemas.notification import NotificationList, NotificationResponse
+
+Payload = dict[str, Any]
+Text = tuple[str, str]  # title, body
+
+# These states already have their own event, so they would notify twice.
+_STATES_WITH_OWN_EVENT = {
+    "draft",  # not submitted yet
+    "confirmed",  # RequestCreated
+    "awaiting_approval",  # QuoteSubmitted
+}
+
+_STATES: dict[str, Text] = {
+    "assigning": ("À procura de funcionário", "Estamos a atribuir um funcionário ao pedido n.º {id}."),
+    "no_provider": ("Sem funcionário disponível", "Ninguém pôde aceitar o pedido n.º {id}. Pode escolher outra empresa."),
+    "accepted": ("Pedido aceite", "Um funcionário aceitou o pedido n.º {id}."),
+    "on_the_way": ("Funcionário a caminho", "O funcionário do pedido n.º {id} está a caminho."),
+    "arrived": ("Funcionário no local", "O funcionário do pedido n.º {id} chegou ao local."),
+    "diagnosing": ("Diagnóstico iniciado", "Começou o diagnóstico do pedido n.º {id}."),
+    "in_progress": ("Serviço iniciado", "Começou o serviço do pedido n.º {id}."),
+    "awaiting_confirmation": ("Confirme a conclusão", "O serviço do pedido n.º {id} foi dado como concluído e aguarda confirmação."),
+    "interrupted": ("Serviço interrompido", "O serviço do pedido n.º {id} foi interrompido."),
+    "completed": ("Serviço concluído", "O pedido n.º {id} está concluído e aguarda pagamento."),
+    "paid": ("Pagamento confirmado", "O pagamento do pedido n.º {id} foi confirmado."),
+    "cancelled": ("Pedido cancelado", "O pedido n.º {id} foi cancelado."),
+}
+
+_COMPANY_STATUS: dict[str, Text] = {
+    "approved": ("Empresa aprovada", "A sua empresa foi aprovada e já pode receber pedidos."),
+    "rejected": ("Empresa não aprovada", "O registo da sua empresa não foi aprovado."),
+    "suspended": ("Empresa suspensa", "A sua empresa foi suspensa e não recebe pedidos novos."),
+}
+
+
+def _request_created(payload: Payload) -> Text:
+    return "Pedido registado", f"O pedido n.º {payload['request_id']} foi registado."
+
+
+def _assignment_offered(payload: Payload) -> Text:
+    return (
+        "Novo pedido para si",
+        f"Foi-lhe atribuído o pedido n.º {payload['request_id']}. Aceite ou rejeite dentro do prazo.",
+    )
+
+
+def _state_changed(payload: Payload) -> Text | None:
+    state, request_id = payload["state"], payload["request_id"]
+    if state in _STATES_WITH_OWN_EVENT:
+        return None
+    title, body = _STATES.get(
+        state, ("Pedido actualizado", "O estado do pedido n.º {id} mudou.")
+    )
+    return title, body.format(id=request_id)
+
+
+def _quote_submitted(payload: Payload) -> Text:
+    return (
+        "Orçamento para aprovar",
+        f"Recebeu um orçamento para o pedido n.º {payload['request_id']}.",
+    )
+
+
+def _quote_decided(payload: Payload) -> Text:
+    decision = "aceite" if payload["accepted"] else "rejeitado"
+    return (
+        f"Orçamento {decision}",
+        f"O orçamento do pedido n.º {payload['request_id']} foi {decision}.",
+    )
+
+
+def _company_status_changed(payload: Payload) -> Text:
+    title, body = _COMPANY_STATUS.get(
+        payload["status"], ("Estado da empresa", "O estado da sua empresa mudou.")
+    )
+    reason = payload.get("reason")
+    return title, f"{body} Motivo: {reason}" if reason else body
+
+
+def _document_expiring(payload: Payload) -> Text:
+    days = payload["days_left"]
+    return (
+        "Documento a vencer",
+        f"O documento «{payload['document']}» vence em {days} {'dia' if days == 1 else 'dias'}.",
+    )
+
+
+_TEXTS: dict[str, Callable[[Payload], Text | None]] = {
+    "RequestCreated": _request_created,
+    "AssignmentOffered": _assignment_offered,
+    "StateChanged": _state_changed,
+    "QuoteSubmitted": _quote_submitted,
+    "QuoteDecided": _quote_decided,
+    "CompanyStatusChanged": _company_status_changed,
+    "DocumentExpiring": _document_expiring,
+}
+
+
+def _notify(event: str, payload: Payload) -> None:
+    try:
+        db: Session = payload["db"]
+        recipients = set(payload["recipients"])
+        text = _TEXTS[event](payload)
+    except KeyError as missing:
+        raise ValueError(
+            f"Evento {event}: falta o campo {missing}. Ver docs/architecture.md."
+        ) from None
+    if text is None:
+        return
+    title, body = text
+    db.add_all(
+        Notification(
+            user_id=user_id,
+            event=event,
+            title=title,
+            body=body[:500],
+            request_id=payload.get("request_id"),
+        )
+        for user_id in sorted(recipients)
+    )
+
+
+def _handler(event: str) -> Callable[[Payload], None]:
+    return lambda payload: _notify(event, payload)
+
+
+for _event in _TEXTS:
+    subscribe(_event, _handler(_event))
+
+
+def list_notifications(
+    db: Session, user_id: int, *, unread: bool, before_id: int | None, limit: int
+) -> NotificationList:
+    items = notification_repository.list_for_user(
+        db, user_id, unread=unread, before_id=before_id, limit=limit
+    )
+    return NotificationList(
+        items=[NotificationResponse.model_validate(item) for item in items],
+        unread_count=notification_repository.count_unread(db, user_id),
+    )
+
+
+def mark_as_read(db: Session, user_id: int, notification_id: int) -> Notification:
+    notification = notification_repository.get_for_user(db, user_id, notification_id)
+    if notification is None:
+        raise AppError(404)
+    if notification.read_at is None:
+        notification.read_at = datetime.now(UTC)
+        db.commit()
+    return notification

@@ -166,6 +166,23 @@ Os eventos são internos e síncronos, na mesma transacção.
 | `DocumentExpiring` | Documento a 30, 15, 7 ou 1 dia do fim | Ângela | Henrique | A09 | Notificar a empresa |
 | `UserSuspended` | Conta suspensa pelo administrador | Henrique | Ângela | H05 | Retirar da pesquisa e da atribuição |
 
+### Dados dos eventos
+
+Cada evento leva um dicionário: `publish("StateChanged", {"db": db, "recipients": [...], ...})`. Quem publica fá-lo antes do `commit`.
+
+- `db`: a sessão da operação. Quem reage usa-a sem fazer `commit`.
+- `recipients`: ids de `users` a notificar. Quem publica escolhe, porque conhece os participantes.
+
+| Evento | Campos, além de `db` e `recipients` |
+|---|---|
+| `RequestCreated`, `AssignmentOffered`, `QuoteSubmitted` | `request_id` |
+| `StateChanged` | `request_id`, `state` (o estado novo, como na tabela de estados) |
+| `QuoteDecided` | `request_id`, `accepted` (verdadeiro ou falso) |
+| `CompanyStatusChanged` | `status` (`approved`, `rejected` ou `suspended`), `reason` (opcional) |
+| `DocumentExpiring` | `document` (nome), `days_left` |
+
+Se faltar um campo, a operação falha com uma mensagem que diz qual. Os estados `confirmed` e `awaiting_approval` não notificam por `StateChanged`, porque já têm evento próprio.
+
 ## Ligar e desligar áreas
 
 A configuração `ENABLED_AREAS`, em `core/config.py`, define os módulos e perfis activos. Um módulo desligado não regista os seus routers e devolve 404. Um perfil desligado é recusado por `require_role`. As dependências entre áreas estão na aba Áreas do cronograma.
