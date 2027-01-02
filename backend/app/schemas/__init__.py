@@ -1,1 +1,1 @@
-"""Pydantic schemas are declared in this package."""
+"""Schemas Pydantic: o que entra e sai da API."""

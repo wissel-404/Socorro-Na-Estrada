@@ -3,9 +3,9 @@ from sqlalchemy.orm import DeclarativeBase
 
 
 class Base(DeclarativeBase):
-    """Base class for all SQLAlchemy models."""
+    """Classe base de todos os modelos SQLAlchemy."""
 
-    # Fixed constraint names, so that migrations can change them later.
+    # Nomes fixos para as constraints, para as migrações as poderem alterar depois.
     metadata = MetaData(
         naming_convention={
             "ix": "ix_%(column_0_label)s",

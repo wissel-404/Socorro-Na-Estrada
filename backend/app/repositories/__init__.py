@@ -1,1 +1,1 @@
-"""Data repositories are declared in this package."""
+"""Repositories: o acesso à base de dados fica aqui."""

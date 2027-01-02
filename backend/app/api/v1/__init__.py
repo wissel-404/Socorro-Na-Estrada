@@ -1,1 +1,1 @@
-"""API version 1."""
+"""Versão 1 da API."""

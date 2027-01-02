@@ -10,7 +10,7 @@ from app.db.base import Base
 
 
 class UserSession(Base):
-    """A signed-in device. Only hashes of the refresh token are stored."""
+    """Um dispositivo com sessão iniciada. Do refresh token só guardamos o hash."""
 
     __tablename__ = "sessions"
 

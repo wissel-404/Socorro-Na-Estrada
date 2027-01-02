@@ -1,4 +1,4 @@
-"""H01: errors, logs, areas, storage and periodic jobs."""
+"""H01: erros, logs, áreas, ficheiros e tarefas periódicas."""
 
 import asyncio
 import io
@@ -37,7 +37,7 @@ def http() -> TestClient:
 
     @probe.get("/crash")
     def crash() -> None:
-        phone = "923" + "000000"  # the log quotes source lines, not values
+        phone = "923" + "000000"  # o log mostra linhas do código, não os valores
         raise RuntimeError(phone)
 
     @probe.post("/login")
@@ -156,7 +156,7 @@ def test_jobs_run_only_for_enabled_modules(monkeypatch: pytest.MonkeyPatch) -> N
         db.execute(text("SELECT 1"))
         ran.append("active")
         if len(ran) == 1:
-            raise RuntimeError  # the next run must still happen
+            raise RuntimeError  # a execução seguinte tem de acontecer na mesma
 
     @scheduler.periodic(seconds=0.01, module="documents")
     def inactive(db) -> None:

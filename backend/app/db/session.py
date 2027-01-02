@@ -10,7 +10,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Provide a database session for a request."""
+    """Abre uma sessão da base de dados para cada pedido HTTP."""
     db = SessionLocal()
     try:
         yield db

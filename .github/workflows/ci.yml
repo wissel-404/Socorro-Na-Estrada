@@ -42,8 +42,8 @@ jobs:
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
-      # Migrations are generated once a day, at 20h. Until then a new model has
-      # none, so this step warns without failing the build.
+      # As migrações só são geradas às 20h. Até lá, um modelo novo ainda não tem a
+      # sua, por isso este passo avisa mas não faz falhar o CI.
       - name: Models without a migration (warning)
         continue-on-error: true
         run: alembic check

@@ -1,1 +1,1 @@
-"""Application core configuration."""
+"""Configuração e peças base da aplicação."""

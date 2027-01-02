@@ -1,4 +1,4 @@
-"""SQLAlchemy models.
+"""Modelos SQLAlchemy.
 
 Todos os ficheiros de modelos já estão importados aqui, para que o Alembic e
 os testes conheçam as tabelas. Cada pessoa só escreve no seu ficheiro.

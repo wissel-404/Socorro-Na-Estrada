@@ -1,8 +1,8 @@
-"""Platform contracts (owner: Henrique). See docs/architecture.md.
+"""Contratos da Plataforma. Responsável: Henrique. Ver docs/architecture.md.
 
-Still provisional: audit writes to the log only, until H05.
+Ainda provisório: até à H05, a auditoria só escreve no log.
 
-Example in an endpoint:
+Exemplo de uso num endpoint:
     user: Annotated[User, Depends(require_role(UserRole.CLIENT))]
 """
 
@@ -25,7 +25,7 @@ __all__ = [
 
 
 def audit(actor: int | None, action: str, entity: str, entity_id: int | None) -> None:
-    """Record a relevant operation (provisional: log only)."""
+    """Regista uma operação relevante (provisório: só no log)."""
     logger.info(
         "audit actor=%s action=%s entity=%s id=%s", actor, action, entity, entity_id
     )

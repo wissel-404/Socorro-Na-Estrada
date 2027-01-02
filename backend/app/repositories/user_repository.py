@@ -15,7 +15,7 @@ def get_by_email_or_phone(db: Session, email: str, phone: str) -> User | None:
 
 
 def lock_session(db: Session, session_id: uuid.UUID) -> UserSession | None:
-    """Read a session, blocking other refreshes of it until the commit."""
+    """Lê a sessão e bloqueia outras renovações dela até ao commit."""
     return db.scalar(
         select(UserSession)
         .where(UserSession.id == session_id)

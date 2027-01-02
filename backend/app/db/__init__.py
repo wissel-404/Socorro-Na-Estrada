@@ -1,1 +1,1 @@
-"""Database utilities."""
+"""Ligação à base de dados."""

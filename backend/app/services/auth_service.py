@@ -1,9 +1,9 @@
 """Registo, início de sessão e sessões. Responsável: Henrique (H02).
 
-The access token is short and names a session in the database. The session is
-checked on every request, so signing out or revoking takes effect at once.
-The refresh token changes each time it is used; an old one being used again
-means it was copied, and ends the session (security event of RN02).
+O access token dura pouco e aponta para uma sessão na base de dados. A sessão é
+verificada em cada pedido, por isso sair ou revogar tem efeito imediato.
+O refresh token muda sempre que é usado. Se aparecer um antigo, é sinal de que
+foi copiado e a sessão é terminada (evento de segurança da RN02).
 """
 
 import hashlib
@@ -31,12 +31,12 @@ from app.schemas.auth import (
 )
 
 _ALGORITHM = "HS256"
-# On a poor network the app may not receive the new token and try again with
-# the old one. Within this time that is a retry, not a copied token.
+# Com rede fraca, a app pode não receber o token novo e tentar outra vez com o
+# antigo. Dentro deste tempo conta como repetição, não como token copiado.
 _RETRY_WINDOW = timedelta(seconds=30)
 
 _hasher = PasswordHasher()
-# Checked when the account does not exist, so that both cases take as long.
+# Usado quando a conta não existe, para os dois casos demorarem o mesmo.
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe())
 
 
@@ -45,7 +45,7 @@ def _now() -> datetime:
 
 
 def _utc(value: datetime) -> datetime:
-    """SQLite returns dates without a zone; they are stored in UTC."""
+    """O SQLite devolve as datas sem fuso; nós guardamos sempre em UTC."""
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
@@ -136,7 +136,7 @@ def refresh(db: Session, refresh_token: str) -> TokenResponse:
 
 
 def authenticate(db: Session, access_token: str) -> tuple[User, UserSession]:
-    """Return the user and the open session of an access token, or 401."""
+    """Devolve o utilizador e a sessão aberta do access token, ou 401."""
     try:
         claims = jwt.decode(
             access_token,
@@ -163,7 +163,7 @@ def logout(db: Session, access_token: str) -> None:
 def revoke_user_sessions(
     db: Session, user_id: int, keep: uuid.UUID | None = None
 ) -> None:
-    """End a user's sessions for security. The caller commits."""
+    """Termina as sessões do utilizador por segurança. O commit é de quem chama."""
     user_repository.revoke_sessions(db, user_id, _now(), keep)
 
 
@@ -177,7 +177,7 @@ def _require_active(user: User) -> None:
 
 
 def _issue_tokens(session: UserSession) -> TokenResponse:
-    """Put a new refresh token in the session and sign an access token."""
+    """Põe um refresh token novo na sessão e assina um access token."""
     secret = secrets.token_urlsafe(32)
     session.refresh_hash = _digest(secret)
     session.expires_at = _now() + timedelta(days=settings.session_days)

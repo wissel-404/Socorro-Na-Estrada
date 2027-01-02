@@ -1,1 +1,1 @@
-"""HAWRAF application package."""
+"""Pacote principal da aplicação HAWRAF."""

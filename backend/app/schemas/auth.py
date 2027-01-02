@@ -16,7 +16,7 @@ from app.models.user import UserRole
 
 
 def normalize_phone(value: str) -> str:
-    """Return the phone as +<country><number>. Without a country, Angola."""
+    """Devolve o telefone como +<país><número>. Sem indicativo, assume Angola."""
     digits = re.sub(r"[\s().-]", "", value)
     if digits.startswith("00"):
         digits = "+" + digits[2:]
@@ -43,7 +43,7 @@ class RegisterRequest(BaseModel):
     email: Email
     phone: Phone
     password: str = Field(min_length=8, max_length=128)
-    # An administrator never registers through the public API.
+    # Um administrador nunca se regista pela API pública.
     role: Literal[UserRole.CLIENT, UserRole.COMPANY, UserRole.EMPLOYEE]
 
 

@@ -1,4 +1,4 @@
-"""Logs with date, level and origin, without sensitive data (RNF23)."""
+"""Logs com data, nível e origem, sem dados sensíveis (RNF23)."""
 
 import logging
 import re
@@ -20,7 +20,7 @@ class RedactingFormatter(logging.Formatter):
 
 
 def configure_logging() -> None:
-    """Attach one handler to the "hawraf" logger. Safe to call twice."""
+    """Liga um handler ao logger "hawraf". Chamar duas vezes não duplica nada."""
     logger = logging.getLogger("hawraf")
     logger.setLevel(settings.log_level.upper())
     if not logger.handlers:

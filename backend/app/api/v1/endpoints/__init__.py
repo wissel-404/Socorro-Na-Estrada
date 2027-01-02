@@ -1,1 +1,1 @@
-"""Endpoints files. One file per feature, each with a single owner."""
+"""Endpoints da API. Um ficheiro por funcionalidade, cada um com um só dono."""

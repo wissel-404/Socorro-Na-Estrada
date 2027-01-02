@@ -16,7 +16,7 @@ class Notification(Base):
     event: Mapped[str] = mapped_column(String(50))
     title: Mapped[str] = mapped_column(String(120))
     body: Mapped[str] = mapped_column(String(500))
-    # Lets the app open the request. No foreign key: the table is Raquel's.
+    # Para a app abrir o pedido. Sem chave estrangeira: a tabela é da Raquel.
     request_id: Mapped[int | None]
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(

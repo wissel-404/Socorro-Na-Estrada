@@ -1,13 +1,13 @@
-"""Shared test setup (H01).
+"""Configuração comum dos testes (H01).
 
-Tests use their own database, never Neon. By default an in-memory SQLite;
-set TEST_DATABASE_URL to use PostgreSQL. Tables come from
-Base.metadata.create_all, so nobody waits for Alembic migrations.
+Os testes usam uma base própria, nunca o Neon. Por omissão é SQLite em memória;
+para usar PostgreSQL, definir TEST_DATABASE_URL. As tabelas vêm do
+Base.metadata.create_all, para ninguém ficar à espera das migrações.
 """
 
 import os
 
-os.environ["SCHEDULER_ENABLED"] = "false"  # before app is imported
+os.environ["SCHEDULER_ENABLED"] = "false"  # antes de importar a app
 
 from collections.abc import Callable, Generator
 
@@ -27,8 +27,8 @@ from app.models.user import User, UserRole
 from app.schemas.auth import LoginRequest
 from app.services import auth_service
 
-# Argon2 is slow on purpose. Tests create many accounts, so they use its lowest
-# cost; the application keeps the library's default.
+# O Argon2 é lento de propósito. Como os testes criam muitas contas, usam o custo
+# mínimo; a aplicação mantém o valor de origem da biblioteca.
 auth_service._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite+pysqlite:///:memory:")
@@ -47,7 +47,7 @@ def _clean_database() -> Generator[None, None, None]:
     Base.metadata.create_all(engine)
     yield
     Base.metadata.drop_all(engine)
-    # Undo only what the test subscribed; keep the application's handlers.
+    # Desfaz só o que o teste registou; os handlers da aplicação ficam.
     events._handlers.clear()
     events._handlers.update(handlers)
 
@@ -63,7 +63,7 @@ def db() -> Generator[Session, None, None]:
 
 @pytest.fixture
 def sign_in(db: Session) -> Callable[[UserRole], tuple[User, dict[str, str]]]:
-    """Create an account with a profile and return it with its HTTP headers.
+    """Cria uma conta com o perfil pedido e devolve-a com os headers HTTP.
 
     user, headers = sign_in(UserRole.CLIENT)
     client.get("/api/v1/vehicles", headers=headers)

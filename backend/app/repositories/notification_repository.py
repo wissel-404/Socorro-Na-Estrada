@@ -11,7 +11,7 @@ from app.models.notification import Notification
 def list_for_user(
     db: Session, user_id: int, *, unread: bool, before_id: int | None, limit: int
 ) -> Sequence[Notification]:
-    """Newest first. `before_id` is the last id of the previous page."""
+    """Mais recentes primeiro. `before_id` é o último id da página anterior."""
     query = select(Notification).where(Notification.user_id == user_id)
     if unread:
         query = query.where(Notification.read_at.is_(None))

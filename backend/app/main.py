@@ -22,7 +22,7 @@ app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 
 register_error_handling(app)
 
-# Added last, so it is the outermost: errors also get the CORS headers.
+# Fica em último para ser o mais externo: assim os erros também levam CORS.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -36,7 +36,7 @@ app.include_router(api_router, prefix="/api/v1")
 
 @app.get("/", tags=["System"])
 async def root() -> dict[str, str]:
-    """Return basic API information."""
+    """Devolve a informação básica da API."""
     return {
         "name": settings.app_name,
         "description": "Na estrada, nunca estás sozinho.",
@@ -46,5 +46,5 @@ async def root() -> dict[str, str]:
 
 @app.get("/health", tags=["System"])
 async def health() -> dict[str, str]:
-    """Report API availability."""
+    """Indica se a API está disponível."""
     return {"status": "ok"}

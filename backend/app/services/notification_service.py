@@ -1,9 +1,9 @@
 """Notificações. Responsável: Henrique (H04).
 
-Each event of the other domains becomes one stored notification per recipient,
-in the publisher's transaction: if the operation fails, nobody is notified.
-The publisher chooses who is notified, in "recipients" (ids of users). The
-fields of each event are in docs/architecture.md.
+Cada evento dos outros domínios gera uma notificação por destinatário, na mesma
+transacção de quem publica: se a operação falhar, ninguém é notificado.
+Quem publica escolhe os destinatários em "recipients" (ids de utilizadores).
+Os campos de cada evento estão em docs/architecture.md.
 """
 
 from collections.abc import Callable
@@ -19,11 +19,11 @@ from app.repositories import notification_repository
 from app.schemas.notification import NotificationList, NotificationResponse
 
 Payload = dict[str, Any]
-Text = tuple[str, str]  # title, body
+Text = tuple[str, str]  # título, texto
 
-# These states already have their own event, so they would notify twice.
+# Estes estados já têm evento próprio; sem isto, notificávamos duas vezes.
 _STATES_WITH_OWN_EVENT = {
-    "draft",  # not submitted yet
+    "draft",  # ainda não foi submetido
     "confirmed",  # RequestCreated
     "awaiting_approval",  # QuoteSubmitted
 }

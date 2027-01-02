@@ -1,4 +1,4 @@
-"""Create users.
+"""Cria a tabela users.
 
 Revision ID: 0001
 Revises:

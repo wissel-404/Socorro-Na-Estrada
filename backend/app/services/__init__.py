@@ -1,1 +1,1 @@
-"""Business services are declared in this package."""
+"""Services: as regras de negócio ficam aqui."""

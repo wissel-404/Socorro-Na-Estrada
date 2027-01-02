@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://USER:PASSWORD@HOST/DATABASE?sslmode=require"
     secret_key: str = "change_me_only_for_local_development"
     access_token_minutes: int = 15
-    session_days: int = 30  # counted from the last refresh
+    session_days: int = 30  # conta a partir da última renovação
     cors_origins: list[str] = [
         "http://localhost:8081",
         "http://localhost:19006",

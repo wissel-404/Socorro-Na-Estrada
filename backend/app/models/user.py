@@ -20,7 +20,7 @@ class UserStatus(str, enum.Enum):
 
 
 def _text_enum(enum_class: type[enum.Enum]) -> Enum:
-    """Store the value as text: new values need no change of a database type."""
+    """Guarda o valor como texto: um valor novo não obriga a mexer no tipo da base."""
     return Enum(
         enum_class,
         native_enum=False,
@@ -30,7 +30,7 @@ def _text_enum(enum_class: type[enum.Enum]) -> Enum:
 
 
 class User(Base):
-    """Minimal account shared by all domains. H02 and H03 extend it."""
+    """Conta base, partilhada por todos os domínios. A H02 e a H03 completam-na."""
 
     __tablename__ = "users"
 

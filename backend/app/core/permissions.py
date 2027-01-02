@@ -1,6 +1,6 @@
 """Utilizador autenticado e permissões por perfil. Responsável: Henrique (H03).
 
-The other domains import these from app.contracts.platform.
+Os outros domínios importam isto a partir de app.contracts.platform.
 """
 
 from collections.abc import Callable
@@ -31,15 +31,15 @@ def get_current_user(
     access_token: Annotated[str, Depends(get_access_token)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
-    """Return the authenticated user, or 401."""
+    """Devolve o utilizador autenticado, ou 401."""
     user, _ = auth_service.authenticate(db, access_token)
     return user
 
 
 def require_role(*roles: UserRole) -> Callable[..., User]:
-    """Dependency factory: returns the user, or 403 without one of `roles`.
+    """Cria a dependência que devolve o utilizador, ou 403 se não tiver um dos `roles`.
 
-    A profile turned off in ENABLED_AREAS is always refused.
+    Um perfil desligado em ENABLED_AREAS é sempre recusado.
     """
     if not roles:
         raise ValueError("require_role precisa de pelo menos um perfil.")

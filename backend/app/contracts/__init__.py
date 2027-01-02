@@ -1,1 +1,1 @@
-"""Functions that one domain offers to the others."""
+"""Funções que cada domínio disponibiliza aos outros."""

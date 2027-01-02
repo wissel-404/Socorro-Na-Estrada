@@ -18,13 +18,13 @@ LINE = "=" * 64
 
 
 class Results:
-    """Collects the result of each test while pytest runs."""
+    """Guarda o resultado de cada teste enquanto o pytest corre."""
 
     def __init__(self) -> None:
         self.outcomes: dict[str, str] = {}
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
-        # A test has three phases (setup, call, teardown); one failure is enough.
+        # Um teste tem três fases (setup, call, teardown); basta uma falhar.
         if report.failed:
             self.outcomes[report.nodeid] = "failed"
         elif report.skipped:
@@ -33,7 +33,7 @@ class Results:
             self.outcomes.setdefault(report.nodeid, "passed")
 
     def pytest_collectreport(self, report: pytest.CollectReport) -> None:
-        if report.failed:  # the file could not even be read
+        if report.failed:  # nem deu para ler o ficheiro
             self.outcomes[report.nodeid] = "failed"
 
 
@@ -69,7 +69,7 @@ def print_summary(outcomes: dict[str, str], seconds: float) -> None:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    # Paths are relative to where the command was typed, not to backend/.
+    # Os caminhos contam a partir de onde se escreveu o comando, não de backend/.
     arguments = [
         str(Path(item).resolve()) if Path(item).exists() else item
         for item in sys.argv[1:]
@@ -82,7 +82,7 @@ def main() -> int:
             "-q",
             "--tb=short",
             "--disable-warnings",
-            "--continue-on-collection-errors",  # one broken file does not stop the rest
+            "--continue-on-collection-errors",  # um ficheiro partido não trava os outros
             *arguments,
         ],
         plugins=[results],

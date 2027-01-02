@@ -1,14 +1,14 @@
-"""Periodic jobs inside the API process (H01).
+"""Tarefas periódicas dentro do processo da API (H01).
 
-Usage, in a file of app/jobs/ (loaded automatically):
+Como usar, num ficheiro de app/jobs/ (carregado automaticamente):
 
     @periodic(seconds=10, module="assignments")
     def expire_assignments(db: Session) -> None:
         ...
 
-The job receives its own session, committed at the end or rolled back on
-error. Deadlines must live in the database, so a restart loses nothing.
-Run the API with a single worker: each worker would run every job.
+Cada tarefa recebe a sua própria sessão: commit no fim, rollback se der erro.
+Os prazos têm de ficar na base de dados, para não se perderem num reinício.
+Correr a API com um só worker, senão cada worker repete todas as tarefas.
 """
 
 import asyncio
@@ -42,7 +42,7 @@ _jobs: list[Job] = []
 
 
 def periodic(seconds: float, module: str) -> Callable[[JobFunction], JobFunction]:
-    """Register a job. It only runs if `module` is in ENABLED_AREAS."""
+    """Regista uma tarefa. Só corre se o `module` estiver em ENABLED_AREAS."""
     if module not in MODULES:
         raise ValueError(f"Módulo desconhecido: {module}")
 
@@ -54,12 +54,12 @@ def periodic(seconds: float, module: str) -> Callable[[JobFunction], JobFunction
 
 
 def run_job(job: Job) -> None:
-    """Run a job once. An error is logged and does not stop later runs."""
+    """Corre a tarefa uma vez. Um erro vai para o log e não impede as próximas."""
     try:
         with SessionLocal.begin() as db:
             job.function(db)
     except Exception as exc:
-        # The message can hold personal data: log only the type.
+        # A mensagem pode ter dados pessoais: registar só o tipo.
         logger.error("job=%s erro %s", job.function.__name__, type(exc).__name__)
 
 
@@ -71,7 +71,7 @@ async def _loop(job: Job) -> None:
 
 @asynccontextmanager
 async def running_jobs() -> AsyncGenerator[None, None]:
-    """Run the jobs of the enabled modules while the API is up."""
+    """Mantém as tarefas dos módulos activos a correr enquanto a API estiver ligada."""
     tasks = []
     if settings.scheduler_enabled:
         for info in pkgutil.iter_modules(app.jobs.__path__):

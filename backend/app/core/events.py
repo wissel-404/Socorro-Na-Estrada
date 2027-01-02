@@ -1,8 +1,9 @@
-"""Internal synchronous event bus (H01).
+"""Barramento de eventos interno e síncrono (H01).
 
-Handlers run in the publisher's call. To share its transaction, the publisher
-puts its session in the payload, e.g. {"db": db, "request_id": 1}, and the
-handlers use it without committing. A failing handler aborts the operation.
+Os handlers correm dentro da chamada de quem publica. Para partilhar a mesma
+transacção, quem publica manda a sessão no payload, ex.: {"db": db,
+"request_id": 1}, e os handlers usam-na sem fazer commit. Se um handler
+falhar, a operação inteira é cancelada.
 """
 
 from collections import defaultdict
@@ -15,12 +16,12 @@ _handlers: dict[str, list[Handler]] = defaultdict(list)
 
 
 def subscribe(event: str, handler: Handler) -> None:
-    """Register `handler` for `event`. Call it when the module is imported."""
+    """Regista o `handler` para o `event`. Chamar na importação do módulo."""
     if handler not in _handlers[event]:
         _handlers[event].append(handler)
 
 
 def publish(event: str, payload: Any = None) -> None:
-    """Call every handler subscribed to `event`, in subscription order."""
+    """Chama todos os handlers do `event`, pela ordem em que foram registados."""
     for handler in list(_handlers[event]):
         handler(payload)

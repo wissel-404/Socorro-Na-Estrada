@@ -1,7 +1,7 @@
-"""File storage on the server's disk (H01).
+"""Guarda ficheiros no disco do servidor (H01).
 
-The type is checked by content, not by name, and the stored name is random,
-so a client can neither choose a path nor disguise a file.
+O tipo é verificado pelo conteúdo, não pelo nome, e o nome guardado é aleatório.
+Assim o cliente não escolhe o caminho nem consegue disfarçar um ficheiro.
 """
 
 import uuid
@@ -20,7 +20,7 @@ _SIGNATURES = {
 
 
 def save_file(file: UploadFile) -> str:
-    """Store a PDF, JPEG or PNG and return its reference."""
+    """Guarda um PDF, JPEG ou PNG e devolve a referência."""
     limit = settings.max_upload_mb * 1024 * 1024
     content = file.file.read(limit + 1)
     if len(content) > limit:

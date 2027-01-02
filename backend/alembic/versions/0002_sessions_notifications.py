@@ -1,4 +1,4 @@
-"""Create sessions and notifications.
+"""Cria as tabelas sessions e notifications.
 
 Revision ID: 0002
 Revises: 0001

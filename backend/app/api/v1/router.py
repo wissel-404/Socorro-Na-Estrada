@@ -41,12 +41,12 @@ ENDPOINT_FILES: dict[str, tuple[str, ...]] = {
 
 
 def build_api_router(enabled_areas: Collection[str]) -> APIRouter:
-    """Return the v1 router with the endpoints of the enabled modules."""
+    """Monta o router da v1 só com os endpoints dos módulos activos."""
     router = APIRouter()
 
     @router.get("/health", tags=["System"])
     async def health() -> dict[str, str]:
-        """Report API availability."""
+        """Indica se a API está disponível."""
         return {"status": "ok"}
 
     for module, files in ENDPOINT_FILES.items():

@@ -1,9 +1,9 @@
-"""Standard JSON errors (H01).
+"""Erros da API em JSON, sempre no mesmo formato (H01).
 
-Every error leaves the API as:
+Qualquer erro sai da API assim:
     {"error": {"code": "...", "message": "...", "details": [...]}}
 
-Services raise AppError; they never need FastAPI's HTTPException.
+Nos services lança-se AppError; não é preciso usar a HTTPException do FastAPI.
 """
 
 import logging
@@ -37,7 +37,7 @@ _DEFAULTS = {
 
 
 class AppError(Exception):
-    """Business error. `code` and `message` default to those of the status."""
+    """Erro de negócio. Sem `code` ou `message`, usa os do status."""
 
     def __init__(
         self, status_code: int, message: str | None = None, code: str | None = None
@@ -59,21 +59,21 @@ async def _app_error(_: Request, exc: AppError) -> JSONResponse:
 
 async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
     code, message = _DEFAULTS.get(exc.status_code, ("http_error", str(exc.detail)))
-    # Starlette's own errors carry the English reason phrase, e.g. "Not Found".
+    # Os erros do próprio Starlette trazem o texto em inglês, ex.: "Not Found".
     if exc.detail and exc.detail not in ("Not Found", "Method Not Allowed"):
         message = str(exc.detail)
     return JSONResponse(_body(code, message), exc.status_code, headers=exc.headers)
 
 
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-    # Never return or log "input": it can hold a password.
+    # Nunca devolver nem registar o "input": pode trazer uma palavra-passe.
     details = []
     for error in exc.errors():
         item = {
             "field": ".".join(str(part) for part in error["loc"]),
             "code": error["type"],
         }
-        if error["type"] == "value_error":  # message written in our validators
+        if error["type"] == "value_error":  # mensagem escrita nos nossos validadores
             item["message"] = error["msg"].removeprefix("Value error, ")
         details.append(item)
     code, message = _DEFAULTS[422]
@@ -81,10 +81,10 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
 
 
 class RequestLogMiddleware:
-    """Log each request and turn unexpected exceptions into a JSON 500.
+    """Regista cada pedido HTTP e converte excepções inesperadas num 500 em JSON.
 
-    Exception messages can hold personal data (e.g. a database row), so they
-    are logged only in development. The type and the stack are always logged.
+    A mensagem da excepção pode ter dados pessoais (ex.: uma linha da base de
+    dados), por isso só vai para o log em development. O tipo e a stack vão sempre.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -120,7 +120,7 @@ class RequestLogMiddleware:
                 text,
                 "".join(traceback.format_tb(exc.__traceback__)),
             )
-            if status:  # response already started: nothing else can be sent
+            if status:  # a resposta já começou a sair: não dá para enviar mais nada
                 raise
             response = JSONResponse(_body(*_DEFAULTS[500]), 500)
             await response(scope, receive, send_with_id)

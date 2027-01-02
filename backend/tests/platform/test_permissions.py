@@ -17,7 +17,7 @@ ME = "/api/v1/users/me"
 
 @pytest.fixture
 def protected(db: Session) -> TestClient:
-    """One endpoint per profile, plus one shared by companies and admins."""
+    """Um endpoint por perfil, mais um partilhado por empresas e administradores."""
     probe = FastAPI()
     register_error_handling(probe)
     probe.dependency_overrides[get_db] = lambda: db
@@ -57,7 +57,7 @@ def test_without_a_valid_session_is_401(protected, client, sign_in) -> None:
         {},
         {"Authorization": "Bearer lixo"},
         {"Authorization": "Basic YTpi"},
-        {"X-User-Id": str(user.id)},  # the provisional header no longer works
+        {"X-User-Id": str(user.id)},  # o header provisório já não funciona
     ):
         assert protected.get("/client", headers=headers).status_code == 401
         assert client.get(ME, headers=headers).status_code == 401
